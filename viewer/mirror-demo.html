@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101112"><title>NOCTURNE · Prueba de espejo planar</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101112;color:#eee;font:14px system-ui,sans-serif}
+#view{position:fixed;inset:0}header{position:fixed;z-index:2;top:12px;left:12px;right:12px;padding:12px 15px;border:1px solid #5b4932;border-radius:12px;background:#111a;color:#e5c18b;backdrop-filter:blur(8px)}header b{letter-spacing:.12em}header small{display:block;color:#c9c1b4;margin-top:3px}
+footer{position:fixed;bottom:12px;left:12px;right:12px;text-align:center;color:#c9c1b4;font-size:12px;pointer-events:none}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"}}</script>
+</head><body><header><b>NOCTURNE STUDIO 3D</b><small>Prueba de espejo · reflexión planar en tiempo real · arrastra para orbitar</small></header><div id="view"></div><footer>Modo móvil: reflexión 512 px · cambia la escena y observa el reflejo</footer>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createNocturneMirror } from "./mirror.js";
+const host=document.querySelector("#view");
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x171b22);
+const camera=new THREE.PerspectiveCamera(45,innerWidth/innerHeight,.1,100);camera.position.set(4.5,3.2,7.5);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance"});
+const mobile=matchMedia("(max-width: 700px)").matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio,mobile?1.35:1.8));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,1.1,0);controls.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x39404d,2));
+const key=new THREE.DirectionalLight(0xffe2bd,3);key.position.set(-3,6,5);scene.add(key);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshStandardMaterial({color:0x30343a,roughness:.82}));floor.rotation.x=-Math.PI/2;floor.position.y=-.02;scene.add(floor);
+const grid=new THREE.GridHelper(20,40,0x79664a,0x42464d);grid.position.y=.002;scene.add(grid);
+const wood=new THREE.MeshStandardMaterial({color:0x8a5837,roughness:.55});
+const dark=new THREE.MeshStandardMaterial({color:0x292b30,roughness:.3});
+function box(w,h,d,mat,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);scene.add(m);return m;}
+// Furniture cabinet in front of the mirror: these parts should appear in its reflection.
+box(2.0,1.55,.62,wood,0,.78,.2);
+box(2.06,.08,.68,dark,0,1.6,.2);
+for(const x of [-.66,0,.66]){box(.025,1.42,.04,dark,x,.78,.535);}
+for(const y of [.35,.82,1.29]){box(1.92,.018,.018,dark,0,y,.55);}
+// Gold knobs
+const knobMat=new THREE.MeshStandardMaterial({color:0xc99b58,metalness:.85,roughness:.22});
+for(const x of [-.66,0,.66]){const k=new THREE.Mesh(new THREE.SphereGeometry(.035,16,12),knobMat);k.position.set(x,.8,.59);scene.add(k);}
+// Mirror plane behind the cabinet, facing +Z toward the camera.
+const mirror=createNocturneMirror(THREE,{width:3.2,height:2.5,mobile,resolution:mobile?512:1024});
+mirror.position.set(0,1.35,-1.15);scene.add(mirror);
+// Gold frame around the mirror.
+const frameMat=new THREE.MeshStandardMaterial({color:0xb68a50,metalness:.72,roughness:.3});
+function frame(w,h,t,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,t),frameMat);m.position.set(x,y,z);scene.add(m);return m;}
+frame(3.28,.07,.09,0,2.63,-1.2);frame(3.28,.07,.09,0,.07,-1.2);frame(.07,2.56,.09,-1.6,1.35,-1.2);frame(.07,2.56,.09,1.6,1.35,-1.2);
+// Small movable test object to make scene changes easy to observe.
+const vaseMat=new THREE.MeshStandardMaterial({color:0x668d88,roughness:.28,metalness:.12});
+const vase=new THREE.Mesh(new THREE.CylinderGeometry(.12,.18,.48,32),vaseMat);vase.position.set(1.25,.26,.25);scene.add(vase);
+const resize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)};addEventListener("resize",resize);
+function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+</script></body></html>
